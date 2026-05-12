@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>教师后台 - 机械实训教学平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: #f5f7fa;
+            padding: 20px;
+        }
+        .header {
+            background: #1976d2;
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logout-btn {
+            background: #fff;
+            color: #1976d2;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .nav-tab.active {
+            border-bottom-color: #1976d2;
+            color: #1976d2;
+            font-weight: bold;
+        }
+        .tab-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            min-height: 400px;
+        }
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .user-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: #1976d2;
+            color: white;
+        }
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .progress-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin: 8px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #4caf50;
+            border-radius: 4px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .message-item {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #1976d2;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h3>教师管理后台</h3>
+        <button class="logout-btn" onclick="logout()">退出登录</button>
+    </div>
+
+    <div class="nav-tabs">
+        <div class="nav-tab active" data-tab="user-management">用户管理</div>
+        <div class="nav-tab" data-tab="content-management">内容管理</div>
+        <div class="nav-tab" data-tab="progress-tracking">学习进度</div>
+        <div class="nav-tab" data-tab="message-system">消息提醒</div>
+    </div>
+
+    <div class="tab-content">
+        <!-- 用户管理 -->
+        <div id="user-management" class="tab-pane">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h4>用户列表</h4>
+                <button class="btn btn-primary" onclick="showAddUserModal()">添加用户</button>
+            </div>
+            <div id="userList"></div>
+        </div>
+
+        <!-- 内容管理 -->
+        <div id="content-management" class="tab-pane" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h4>知识点与练习题管理</h4>
+                <div>
+                    <button class="btn btn-primary" onclick="showAddKnowledgeModal()">添加知识点</button>
+                    <button class="btn btn-success" onclick="showAddExerciseModal()">添加练习题</button>
+                </div>
+            </div>
+            <div id="contentList"></div>
+        </div>
+
+        <!-- 学习进度 -->
+        <div id="progress-tracking" class="tab-pane" style="display: none;">
+            <h4>学生学习进度</h4>
+            <div id="progressList"></div>
+        </div>
+
+        <!-- 消息提醒 -->
+        <div id="message-system" class="tab-pane" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h4>消息管理</h4>
+                <button class="btn btn-primary" onclick="showSendMessageModal()">发送新消息</button>
+            </div>
+            <div id="messageList"></div>
+        </div>
+    </div>
+
+    <!-- 添加用户模态框 -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">添加用户</div>
+                <button class="close-btn" onclick="hideAddUserModal()">&times;</button>
+            </div>
+            <form onsubmit="addUser(event)">
+                <div class="form-group">
+                    <label for="newUsername">账号</label>
+                    <input type="text" id="newUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">密码</label>
+                    <input type="password" id="newPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="newName">姓名</label>
+                    <input type="text" id="newName" required>
+                </div>
+                <div class="form-group">
+                    <label for="newType">类型</label>
+                    <select id="newType" required>
+                        <option value="teacher">教师</option>
+                        <option value="student">学生</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">添加</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 发送消息模态框 -->
+    <div class="modal" id="sendMessageModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">发送消息</div>
+                <button class="close-btn" onclick="hideSendMessageModal()">&times;</button>
+            </div>
+            <form onsubmit="sendMessage(event)">
+                <div class="form-group">
+                    <label for="messageRecipient">接收者</label>
+                    <select id="messageRecipient" required>
+                        <option value="all">所有学生</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="messageContent">消息内容</label>
+                    <textarea id="messageContent" rows="4" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">发送</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑知识点模态框 -->
+    <div class="modal" id="editKnowledgeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">编辑知识点</div>
+                <button class="close-btn" onclick="hideEditKnowledgeModal()">&times;</button>
+            </div>
+            <form onsubmit="saveKnowledge(event)">
+                <input type="hidden" id="editKnowledgeModuleId">
+                <input type="hidden" id="editKnowledgeId">
+                <div class="form-group">
+                    <label for="editKnowledgeTitle">标题</label>
+                    <input type="text" id="editKnowledgeTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="editKnowledgeContent">内容</label>
+                    <textarea id="editKnowledgeContent" rows="6" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 添加知识点模态框 -->
+    <div class="modal" id="addKnowledgeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">添加知识点</div>
+                <button class="close-btn" onclick="hideAddKnowledgeModal()">&times;</button>
+            </div>
+            <form onsubmit="addKnowledge(event)">
+                <div class="form-group">
+                    <label for="addKnowledgeModuleId">所属模块</label>
+                    <select id="addKnowledgeModuleId" required>
+                        <option value="module1">工程标准与规范</option>
+                        <option value="module2">机械设计基础</option>
+                        <option value="module3">机械制造加工技术</option>
+                        <option value="module4">装配工艺</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="addKnowledgeTitle">标题</label>
+                    <input type="text" id="addKnowledgeTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="addKnowledgeContent">内容</label>
+                    <textarea id="addKnowledgeContent" rows="6" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">添加</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑练习题模态框 -->
+    <div class="modal" id="editExerciseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">编辑练习题</div>
+                <button class="close-btn" onclick="hideEditExerciseModal()">&times;</button>
+            </div>
+            <form onsubmit="saveExercise(event)">
+                <input type="hidden" id="editExerciseModuleId">
+                <input type="hidden" id="editExerciseId">
+                <div class="form-group">
+                    <label for="editExerciseTitle">标题</label>
+                    <input type="text" id="editExerciseTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="editExerciseType">类型</label>
+                    <select id="editExerciseType" required>
+                        <option value="single">单选题</option>
+                        <option value="multiple">多选题</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editExerciseOptions">选项（用逗号分隔）</label>
+                    <input type="text" id="editExerciseOptions" required>
+                </div>
+                <div class="form-group">
+                    <label for="editExerciseAnswer">答案（用逗号分隔）</label>
+                    <input type="text" id="editExerciseAnswer" required>
+                </div>
+                <div class="form-group">
+                    <label for="editExerciseAnalysis">解析</label>
+                    <textarea id="editExerciseAnalysis" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 添加练习题模态框 -->
+    <div class="modal" id="addExerciseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">添加练习题</div>
+                <button class="close-btn" onclick="hideAddExerciseModal()">&times;</button>
+            </div>
+            <form onsubmit="addExercise(event)">
+                <div class="form-group">
+                    <label for="addExerciseModuleId">所属模块</label>
+                    <select id="addExerciseModuleId" required>
+                        <option value="module1">工程标准与规范</option>
+                        <option value="module2">机械设计基础</option>
+                        <option value="module3">机械制造加工技术</option>
+                        <option value="module4">装配工艺</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="addExerciseTitle">标题</label>
+                    <input type="text" id="addExerciseTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="addExerciseType">类型</label>
+                    <select id="addExerciseType" required>
+                        <option value="single">单选题</option>
+                        <option value="multiple">多选题</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="addExerciseOptions">选项（用逗号分隔）</label>
+                    <input type="text" id="addExerciseOptions" required>
+                </div>
+                <div class="form-group">
+                    <label for="addExerciseAnswer">答案（用逗号分隔）</label>
+                    <input type="text" id="addExerciseAnswer" required>
+                </div>
+                <div class="form-group">
+                    <label for="addExerciseAnalysis">解析</label>
+                    <textarea id="addExerciseAnalysis" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">添加</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+        // 身份验证
+        let userInfo = JSON.parse(localStorage.getItem("currentUser") || "{}");
+        if (!userInfo || userInfo.type !== "teacher") {
+            location.href = "login.html";
+        }
+
+        // 标签页切换
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabId = this.dataset.tab;
+                
+                // 更新标签页状态
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 更新内容显示
+                document.querySelectorAll('.tab-pane').forEach(pane => {
+                    pane.style.display = 'none';
+                });
+                document.getElementById(tabId).style.display = 'block';
+                
+                // 加载对应内容
+                if (tabId === 'user-management') {
+                    loadUserList();
+                } else if (tabId === 'content-management') {
+                    loadContentList();
+                } else if (tabId === 'progress-tracking') {
+                    loadProgressList();
+                } else if (tabId === 'message-system') {
+                    loadMessageList();
+                }
+            });
+        });
+
+        // 加载用户列表
+        function loadUserList() {
+            const users = UserManager.getAllUsers();
+            const userList = document.getElementById('userList');
+            
+            let html = `
+                <div style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; padding: 12px; background: #f5f5f5; border-radius: 4px; margin-bottom: 10px;">
+                    <div style="flex: 1;">账号</div>
+                    <div style="flex: 1;">姓名</div>
+                    <div style="flex: 1;">类型</div>
+                    <div style="flex: 1;">操作</div>
+                </div>
+            `;
+            
+            [...users.teacher, ...users.student].forEach(user => {
+                html += `
+                    <div class="user-item">
+                        <div style="flex: 1;">${user.username}</div>
+                        <div style="flex: 1;">${user.name}</div>
+                        <div style="flex: 1;">${user.type === 'teacher' ? '教师' : '学生'}</div>
+                        <div class="user-actions">
+                            <button class="btn btn-primary" onclick="editUser('${user.username}')">编辑</button>
+                            <button class="btn btn-danger" onclick="deleteUser('${user.username}')">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            userList.innerHTML = html;
+        }
+
+        // 加载内容列表
+        function loadContentList() {
+            const allConfig = LearningData.getAllModuleConfigs();
+            const contentList = document.getElementById('contentList');
+            
+            let html = '';
+            
+            Object.keys(allConfig).forEach(moduleId => {
+                const module = allConfig[moduleId];
+                
+                html += `
+                    <div style="margin-bottom: 30px;">
+                        <h5 style="color: #1976d2; margin-bottom: 10px;">${module.title}</h5>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <h6 style="margin-bottom: 8px;">知识点：</h6>
+                `;
+                
+                Object.keys(module.knowledges).forEach(knowledgeId => {
+                    const knowledge = module.knowledges[knowledgeId];
+                    html += `
+                        <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                <div style="font-weight: bold;">${knowledge.title}</div>
+                                <div>
+                                    <button class="btn btn-primary" style="padding: 2px 8px; font-size: 12px;" onclick="showEditKnowledgeModal('${moduleId}', '${knowledgeId}')">编辑</button>
+                                    <button class="btn btn-danger" style="padding: 2px 8px; font-size: 12px;" onclick="deleteKnowledge('${moduleId}', '${knowledgeId}')">删除</button>
+                                </div>
+                            </div>
+                            <div style="font-size: 14px; color: #666;">${knowledge.content}</div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                        
+                        <div>
+                            <h6 style="margin-bottom: 8px;">练习题：</h6>
+                `;
+                
+                Object.keys(module.exercises).forEach(exerciseId => {
+                    const exercise = module.exercises[exerciseId];
+                    html += `
+                        <div style="background: #fff3e0; padding: 10px; border-radius: 4px; margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                <div style="font-weight: bold;">${exercise.title}</div>
+                                <div>
+                                    <button class="btn btn-primary" style="padding: 2px 8px; font-size: 12px;" onclick="showEditExerciseModal('${moduleId}', '${exerciseId}')">编辑</button>
+                                    <button class="btn btn-danger" style="padding: 2px 8px; font-size: 12px;" onclick="deleteExercise('${moduleId}', '${exerciseId}')">删除</button>
+                                </div>
+                            </div>
+                            <div style="font-size: 14px; color: #666;">
+                                类型：${exercise.type === 'single' ? '单选题' : '多选题'} | 
+                                答案：${Array.isArray(exercise.answer) ? exercise.answer.join(', ') : exercise.answer}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            contentList.innerHTML = html;
+        }
+
+        // 加载学习进度
+        function loadProgressList() {
+            const users = UserManager.getAllUsers();
+            const progressList = document.getElementById('progressList');
+            
+            let html = '';
+            
+            users.student.forEach(student => {
+                const record = LearningData.getLearningRecord(student.username);
+                
+                html += `
+                    <div class="progress-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div style="font-weight: bold;">${student.name} (${student.username})</div>
+                            <div style="color: #4caf50; font-weight: bold;">总体进度：${record.overallProgress}%</div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${record.overallProgress}%;"></div>
+                        </div>
+                `;
+                
+                Object.keys(record.moduleProgress).forEach(moduleId => {
+                    const moduleProgress = record.moduleProgress[moduleId];
+                    const moduleConfig = LearningData.getModuleConfig(moduleId);
+                    
+                    html += `
+                        <div style="margin-top: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 5px;">
+                                <div>${moduleConfig.title}</div>
+                                <div style="color: #1976d2;">${moduleProgress.progress}%</div>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${moduleProgress.progress}%; background: #1976d2;"></div>
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-top: 3px;">
+                                已学习知识点：${moduleProgress.completedKnowledge.length}/${Object.keys(moduleConfig.knowledges).length} | 
+                                已完成练习：${moduleProgress.completedExercises.length}/${Object.keys(moduleConfig.exercises).length}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                    </div>
+                `;
+            });
+            
+            progressList.innerHTML = html;
+        }
+
+        // 加载消息列表
+        function loadMessageList() {
+            const reminders = JSON.parse(localStorage.getItem('reminders') || '{}');
+            const messageList = document.getElementById('messageList');
+            
+            let html = '';
+            let messageCount = 0;
+            
+            Object.keys(reminders).forEach(username => {
+                reminders[username].forEach(message => {
+                    const user = UserManager.getAllUsers().student.find(s => s.username === username);
+                    if (user) {
+                        html += `
+                            <div class="message-item">
+                                <div class="message-header">
+                                    <div>发送给：${user.name}</div>
+                                    <div>${Utils.formatDateTime(message.timestamp)}</div>
+                                </div>
+                                <div>${message.content}</div>
+                            </div>
+                        `;
+                        messageCount++;
+                    }
+                });
+            });
+            
+            if (messageCount === 0) {
+                html = '<div style="text-align: center; color: #999; padding: 50px;">暂无消息记录</div>';
+            }
+            
+            messageList.innerHTML = html;
+        }
+
+        // 显示添加用户模态框
+        function showAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'flex';
+        }
+
+        // 隐藏添加用户模态框
+        function hideAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'none';
+            document.getElementById('addUserModal').querySelector('form').reset();
+        }
+
+        // 添加用户
+        function addUser(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('newUsername').value;
+            const password = document.getElementById('newPassword').value;
+            const name = document.getElementById('newName').value;
+            const type = document.getElementById('newType').value;
+
+            const success = UserManager.addUser({
+                username,
+                password,
+                name,
+                type
+            });
+            
+            if (success) {
+                alert('用户添加成功！');
+                hideAddUserModal();
+                loadUserList();
+            } else {
+                alert('用户添加失败，账号可能已存在！');
+            }
+        }
+
+        // 编辑用户
+        function editUser(username) {
+            const user = JSON.parse(localStorage.getItem('user_' + username));
+            if (!user) return;
+            
+            const newName = prompt('请输入新的姓名：', user.name);
+            if (newName && newName.trim() !== '') {
+                const success = UserManager.updateUser(username, { name: newName.trim() });
+                if (success) {
+                    alert('用户信息更新成功！');
+                    loadUserList();
+                } else {
+                    alert('用户信息更新失败！');
+                }
+            }
+        }
+
+        // 删除用户
+        function deleteUser(username) {
+            if (confirm('确定要删除这个用户吗？')) {
+                const success = UserManager.deleteUser(username);
+                if (success) {
+                    alert('用户删除成功！');
+                    loadUserList();
+                } else {
+                    alert('用户删除失败！');
+                }
+            }
+        }
+
+        // 显示发送消息模态框
+        function showSendMessageModal() {
+            const users = UserManager.getAllUsers();
+            const select = document.getElementById('messageRecipient');
+            
+            let options = '<option value="all">所有学生</option>';
+            users.student.forEach(student => {
+                options += `<option value="${student.username}">${student.name} (${student.username})</option>`;
+            });
+            
+            select.innerHTML = options;
+            document.getElementById('sendMessageModal').style.display = 'flex';
+        }
+
+        // 隐藏发送消息模态框
+        function hideSendMessageModal() {
+            document.getElementById('sendMessageModal').style.display = 'none';
+            document.getElementById('sendMessageModal').querySelector('form').reset();
+        }
+
+        // 发送消息
+        function sendMessage(event) {
+            event.preventDefault();
+            
+            const recipient = document.getElementById('messageRecipient').value;
+            const content = document.getElementById('messageContent').value;
+            
+            if (recipient === 'all') {
+                const users = UserManager.getAllUsers();
+                users.student.forEach(student => {
+                    LearningData.saveReminder(student.username, content);
+                });
+            } else {
+                LearningData.saveReminder(recipient, content);
+            }
+            
+            alert('消息发送成功！');
+            hideSendMessageModal();
+            loadMessageList();
+        }
+
+        // 知识点管理相关函数
+        function showEditKnowledgeModal(moduleId, knowledgeId) {
+            const knowledge = LearningData.getModuleConfig(moduleId).knowledges[knowledgeId];
+            document.getElementById('editKnowledgeModuleId').value = moduleId;
+            document.getElementById('editKnowledgeId').value = knowledgeId;
+            document.getElementById('editKnowledgeTitle').value = knowledge.title;
+            document.getElementById('editKnowledgeContent').value = knowledge.content;
+            document.getElementById('editKnowledgeModal').style.display = 'flex';
+        }
+
+        function hideEditKnowledgeModal() {
+            document.getElementById('editKnowledgeModal').style.display = 'none';
+            document.getElementById('editKnowledgeModal').querySelector('form').reset();
+        }
+
+        function saveKnowledge(event) {
+            event.preventDefault();
+            const moduleId = document.getElementById('editKnowledgeModuleId').value;
+            const knowledgeId = document.getElementById('editKnowledgeId').value;
+            const title = document.getElementById('editKnowledgeTitle').value;
+            const content = document.getElementById('editKnowledgeContent').value;
+
+            const success = LearningData.editKnowledge(moduleId, knowledgeId, { title, content });
+            if (success) {
+                alert('知识点更新成功！');
+                hideEditKnowledgeModal();
+                loadContentList();
+            } else {
+                alert('知识点更新失败！');
+            }
+        }
+
+        function showAddKnowledgeModal() {
+            document.getElementById('addKnowledgeModal').style.display = 'flex';
+        }
+
+        function hideAddKnowledgeModal() {
+            document.getElementById('addKnowledgeModal').style.display = 'none';
+            document.getElementById('addKnowledgeModal').querySelector('form').reset();
+        }
+
+        function addKnowledge(event) {
+            event.preventDefault();
+            const moduleId = document.getElementById('addKnowledgeModuleId').value;
+            const title = document.getElementById('addKnowledgeTitle').value;
+            const content = document.getElementById('addKnowledgeContent').value;
+
+            const knowledgeId = LearningData.addKnowledge(moduleId, { title, content });
+            if (knowledgeId) {
+                alert('知识点添加成功！');
+                hideAddKnowledgeModal();
+                loadContentList();
+            } else {
+                alert('知识点添加失败！');
+            }
+        }
+
+        function deleteKnowledge(moduleId, knowledgeId) {
+            if (confirm('确定要删除这个知识点吗？删除后相关的学习记录也会被清除。')) {
+                const success = LearningData.deleteKnowledge(moduleId, knowledgeId);
+                if (success) {
+                    alert('知识点删除成功！');
+                    loadContentList();
+                } else {
+                    alert('知识点删除失败！');
+                }
+            }
+        }
+
+        // 练习题管理相关函数
+        function showEditExerciseModal(moduleId, exerciseId) {
+            const exercise = LearningData.getModuleConfig(moduleId).exercises[exerciseId];
+            document.getElementById('editExerciseModuleId').value = moduleId;
+            document.getElementById('editExerciseId').value = exerciseId;
+            document.getElementById('editExerciseTitle').value = exercise.title;
+            document.getElementById('editExerciseType').value = exercise.type;
+            document.getElementById('editExerciseOptions').value = exercise.options.join(', ');
+            document.getElementById('editExerciseAnswer').value = Array.isArray(exercise.answer) ? exercise.answer.join(', ') : exercise.answer;
+            document.getElementById('editExerciseAnalysis').value = exercise.analysis;
+            document.getElementById('editExerciseModal').style.display = 'flex';
+        }
+
+        function hideEditExerciseModal() {
+            document.getElementById('editExerciseModal').style.display = 'none';
+            document.getElementById('editExerciseModal').querySelector('form').reset();
+        }
+
+        function saveExercise(event) {
+            event.preventDefault();
+            const moduleId = document.getElementById('editExerciseModuleId').value;
+            const exerciseId = document.getElementById('editExerciseId').value;
+            const title = document.getElementById('editExerciseTitle').value;
+            const type = document.getElementById('editExerciseType').value;
+            const options = document.getElementById('editExerciseOptions').value.split(',').map(opt => opt.trim());
+            const answer = type === 'multiple' ? document.getElementById('editExerciseAnswer').value.split(',').map(a => a.trim()) : document.getElementById('editExerciseAnswer').value.trim();
+            const analysis = document.getElementById('editExerciseAnalysis').value;
+
+            const success = LearningData.editExercise(moduleId, exerciseId, { title, type, options, answer, analysis });
+            if (success) {
+                alert('练习题更新成功！');
+                hideEditExerciseModal();
+                loadContentList();
+            } else {
+                alert('练习题更新失败！');
+            }
+        }
+
+        function showAddExerciseModal() {
+            document.getElementById('addExerciseModal').style.display = 'flex';
+        }
+
+        function hideAddExerciseModal() {
+            document.getElementById('addExerciseModal').style.display = 'none';
+            document.getElementById('addExerciseModal').querySelector('form').reset();
+        }
+
+        function addExercise(event) {
+            event.preventDefault();
+            const moduleId = document.getElementById('addExerciseModuleId').value;
+            const title = document.getElementById('addExerciseTitle').value;
+            const type = document.getElementById('addExerciseType').value;
+            const options = document.getElementById('addExerciseOptions').value.split(',').map(opt => opt.trim());
+            const answer = type === 'multiple' ? document.getElementById('addExerciseAnswer').value.split(',').map(a => a.trim()) : document.getElementById('addExerciseAnswer').value.trim();
+            const analysis = document.getElementById('addExerciseAnalysis').value;
+
+            const exerciseId = LearningData.addExercise(moduleId, { title, type, options, answer, analysis });
+            if (exerciseId) {
+                alert('练习题添加成功！');
+                hideAddExerciseModal();
+                loadContentList();
+            } else {
+                alert('练习题添加失败！');
+            }
+        }
+
+        function deleteExercise(moduleId, exerciseId) {
+            if (confirm('确定要删除这个练习题吗？删除后相关的学习记录和答题记录也会被清除。')) {
+                const success = LearningData.deleteExercise(moduleId, exerciseId);
+                if (success) {
+                    alert('练习题删除成功！');
+                    loadContentList();
+                } else {
+                    alert('练习题删除失败！');
+                }
+            }
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('currentUser');
+            location.href = 'login.html';
+        }
+
+        // 点击模态框外部关闭模态框
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+
+        // 初始化加载用户列表
+        loadUserList();
+    </script>
+</body>
+</html>

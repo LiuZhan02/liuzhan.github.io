@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>练习题作答 - 机械实训教学平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: #f5f7fa;
+            padding: 20px;
+        }
+        .header {
+            background: #1976d2;
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .content-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .exercise-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1976d2;
+        }
+        .exercise-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #1976d2;
+        }
+        .exercise-type {
+            font-size: 14px;
+            color: #666;
+        }
+        .option-list {
+            margin: 20px 0;
+        }
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option-item:hover {
+            border-color: #1976d2;
+            background: #f5f5f5;
+        }
+        .option-item.selected {
+            border-color: #1976d2;
+            background: #e3f2fd;
+        }
+        .option-item.correct {
+            border-color: #4caf50;
+            background: #e8f5e8;
+        }
+        .option-item.incorrect {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+        .option-checkbox, .option-radio {
+            margin-right: 10px;
+        }
+        .option-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+        }
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        .btn-primary {
+            background: #1976d2;
+            color: white;
+        }
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .analysis-section {
+            background: #fff3e0;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #ff9800;
+            display: none;
+        }
+        .analysis-section.show {
+            display: block;
+        }
+        .analysis-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f57c00;
+            margin-bottom: 10px;
+        }
+        .analysis-content {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .score-display {
+            background: #4caf50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            display: none;
+        }
+        .score-display.show {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h3>练习题作答</h3>
+        <a href="student.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="content-card">
+        <div class="exercise-info">
+            <div class="exercise-type" id="exerciseType">正在加载题目信息...</div>
+        </div>
+
+        <h1 class="exercise-title" id="exerciseTitle">正在加载练习题...</h1>
+        
+        <div class="option-list" id="optionList">
+            <div class="option-item">
+                <div class="option-text">正在加载选项...</div>
+            </div>
+        </div>
+
+        <div class="analysis-section" id="analysisSection">
+            <div class="analysis-title">📋 答案解析</div>
+            <div class="analysis-content" id="analysisContent"></div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-secondary" id="prevBtn" onclick="goToPrevious()">
+                ← 上一题
+            </button>
+            <div>
+                <span id="scoreDisplay" class="score-display">得分：0分</span>
+            </div>
+            <div>
+                <button class="btn btn-primary" id="submitBtn" onclick="submitAnswer()">
+                    提交答案
+                </button>
+                <button class="btn btn-success" id="nextBtn" onclick="goToNext()" style="display: none;">
+                    下一题 →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+        // 身份验证
+        let userInfo = JSON.parse(localStorage.getItem("currentUser") || "{}");
+        if (!userInfo || userInfo.type !== "student") {
+            location.href = "login.html";
+        }
+
+        // 获取URL参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const moduleId = urlParams.get('moduleId');
+        const exerciseId = urlParams.get('exerciseId');
+
+        // 检查参数
+        if (!moduleId || !exerciseId) {
+            alert('参数错误，正在返回首页...');
+            location.href = 'student.html';
+        }
+
+        let currentExercise = null;
+        let selectedOptions = [];
+        let isSubmitted = false;
+        let score = 0;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExercise();
+        });
+
+        // 加载练习题内容
+        function loadExercise() {
+            const moduleConfig = LearningData.getModuleConfig(moduleId);
+            currentExercise = moduleConfig.exercises[exerciseId];
+            
+            if (!currentExercise) {
+                alert('练习题不存在！');
+                location.href = 'student.html';
+                return;
+            }
+
+            // 更新页面内容
+            document.getElementById('exerciseTitle').textContent = currentExercise.title;
+            document.getElementById('exerciseType').textContent = 
+                `题型：${currentExercise.type === 'single' ? '单选题' : '多选题'}`;
+
+            // 生成选项列表
+            const optionList = document.getElementById('optionList');
+            let html = '';
+            
+            currentExercise.options.forEach((option, index) => {
+                const optionLetter = String.fromCharCode(65 + index); // A, B, C, D...
+                const inputType = currentExercise.type === 'single' ? 'radio' : 'checkbox';
+                const name = currentExercise.type === 'single' ? 'exercise' : `exercise_${index}`;
+                
+                html += `
+                    <div class="option-item" onclick="toggleOption('${optionLetter}')">
+                        <input type="${inputType}" id="option_${optionLetter}" name="${name}" class="option-${inputType}" value="${optionLetter}">
+                        <label for="option_${optionLetter}" class="option-text">${optionLetter}. ${option}</label>
+                    </div>
+                `;
+            });
+            
+            optionList.innerHTML = html;
+
+            // 检查是否已经做过这道题
+            const savedAnswer = LearningData.getExerciseAnswer(userInfo.username, exerciseId);
+            if (savedAnswer) {
+                selectedOptions = savedAnswer.answer;
+                isSubmitted = true;
+                showResult();
+            }
+        }
+
+        // 切换选项
+        function toggleOption(optionLetter) {
+            if (isSubmitted) return;
+
+            if (currentExercise.type === 'single') {
+                selectedOptions = [optionLetter];
+                // 更新单选框状态
+                document.querySelectorAll('.option-radio').forEach(radio => {
+                    radio.checked = radio.value === optionLetter;
+                });
+            } else {
+                // 多选逻辑
+                const index = selectedOptions.indexOf(optionLetter);
+                if (index > -1) {
+                    selectedOptions.splice(index, 1);
+                } else {
+                    selectedOptions.push(optionLetter);
+                }
+                // 更新复选框状态
+                const checkbox = document.getElementById(`option_${optionLetter}`);
+                checkbox.checked = selectedOptions.includes(optionLetter);
+            }
+
+            // 更新选项样式
+            updateOptionStyles();
+        }
+
+        // 更新选项样式
+        function updateOptionStyles() {
+            document.querySelectorAll('.option-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            selectedOptions.forEach(option => {
+                const item = document.querySelector(`label[for="option_${option}"]`).parentElement;
+                item.classList.add('selected');
+            });
+        }
+
+        // 提交答案
+        function submitAnswer() {
+            if (selectedOptions.length === 0) {
+                alert('请至少选择一个选项！');
+                return;
+            }
+
+            isSubmitted = true;
+
+            // 保存答案
+            LearningData.saveExerciseAnswer(userInfo.username, exerciseId, selectedOptions);
+
+            // 计算得分
+            calculateScore();
+
+            // 显示结果
+            showResult();
+
+            // 更新学习记录
+            LearningData.markExerciseCompleted(userInfo.username, moduleId, exerciseId, score);
+        }
+
+        // 计算得分
+        function calculateScore() {
+            const correctAnswer = currentExercise.answer;
+            
+            if (currentExercise.type === 'single') {
+                score = selectedOptions[0] === correctAnswer ? 100 : 0;
+            } else {
+                // 多选题评分：完全正确得100分，部分正确按比例得分，错误选项扣分
+                const correctCount = selectedOptions.filter(opt => correctAnswer.includes(opt)).length;
+                const wrongCount = selectedOptions.filter(opt => !correctAnswer.includes(opt)).length;
+                const totalCorrect = correctAnswer.length;
+                
+                score = Math.max(0, Math.round((correctCount / totalCorrect) * 100 - (wrongCount * 25)));
+            }
+        }
+
+        // 显示结果
+        function showResult() {
+            const correctAnswer = currentExercise.answer;
+            const optionItems = document.querySelectorAll('.option-item');
+            
+            optionItems.forEach((item, index) => {
+                const optionLetter = String.fromCharCode(65 + index);
+                
+                if (correctAnswer.includes(optionLetter)) {
+                    item.classList.add('correct');
+                }
+                
+                if (selectedOptions.includes(optionLetter) && !correctAnswer.includes(optionLetter)) {
+                    item.classList.add('incorrect');
+                }
+            });
+
+            // 显示解析
+            document.getElementById('analysisSection').classList.add('show');
+            document.getElementById('analysisContent').textContent = currentExercise.analysis;
+
+            // 显示得分
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            scoreDisplay.textContent = `得分：${score}分`;
+            scoreDisplay.classList.add('show');
+
+            // 更新按钮
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+        }
+
+        // 跳转到上一题
+        function goToPrevious() {
+            const moduleConfig = LearningData.getModuleConfig(moduleId);
+            const exerciseIds = Object.keys(moduleConfig.exercises);
+            const currentIndex = exerciseIds.indexOf(exerciseId);
+            
+            if (currentIndex > 0) {
+                const prevExerciseId = exerciseIds[currentIndex - 1];
+                location.href = `exercise-do.html?moduleId=${moduleId}&exerciseId=${prevExerciseId}`;
+            } else {
+                alert('已经是第一题了！');
+            }
+        }
+
+        // 跳转到下一题
+        function goToNext() {
+            const moduleConfig = LearningData.getModuleConfig(moduleId);
+            const exerciseIds = Object.keys(moduleConfig.exercises);
+            const currentIndex = exerciseIds.indexOf(exerciseId);
+            
+            if (currentIndex < exerciseIds.length - 1) {
+                const nextExerciseId = exerciseIds[currentIndex + 1];
+                location.href = `exercise-do.html?moduleId=${moduleId}&exerciseId=${nextExerciseId}`;
+            } else {
+                alert('恭喜你完成了本模块的所有练习！');
+                location.href = 'student.html';
+            }
+        }
+    </script>
+</body>
+</html>
